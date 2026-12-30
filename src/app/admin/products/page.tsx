@@ -22,7 +22,8 @@ export default function AdminProductsPage() {
   const [items, setItems] = useState<ProductRow[]>([]);
   const [q, setQ] = useState('');
   const [showCreate, setShowCreate] = useState(false);
-  const [form, setForm] = useState({ name: '', sku: '', basePrice: '', shortDescription: '', status: 'PUBLISHED', initialStock: '15' });
+  const [form, setForm] = useState({ name: '', sku: '', basePrice: '', shortDescription: '', status: 'PUBLISHED', initialStock: '15', imageUrl: '' });
+  const [uploading, setUploading] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -40,6 +41,32 @@ export default function AdminProductsPage() {
       .catch(() => {});
   }, [q]);
 
+  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    setMsg(null);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('folder', 'products');
+      const res = await fetch('/api/admin/upload', {
+        method: 'POST',
+        headers: { 'x-csrf-token': csrf },
+        body: fd,
+      });
+      const j = await res.json();
+      if (!res.ok || !j?.success) {
+        setMsg(j?.error?.message ?? 'Image upload failed');
+      } else {
+        setForm((prev) => ({ ...prev, imageUrl: j.data.url }));
+        setMsg('Garment photo uploaded.');
+      }
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
     setMsg(null);
@@ -55,7 +82,7 @@ export default function AdminProductsPage() {
         status: form.status,
         sizes: ['S', 'M', 'L', 'XL'],
         initialStock: Number(form.initialStock) || 0,
-        imageUrl: '/textures/adventurer.jpg',
+        imageUrl: form.imageUrl.trim() || undefined,
       }),
     });
     const j = await res.json();
@@ -64,7 +91,7 @@ export default function AdminProductsPage() {
       return;
     }
     setShowCreate(false);
-    setForm({ name: '', sku: '', basePrice: '', shortDescription: '', status: 'PUBLISHED', initialStock: '15' });
+    setForm({ name: '', sku: '', basePrice: '', shortDescription: '', status: 'PUBLISHED', initialStock: '15', imageUrl: '' });
     setMsg('Product created with S/M/L/XL variants.');
     await load();
   };
@@ -115,6 +142,18 @@ export default function AdminProductsPage() {
             <option value="PUBLISHED">Published</option>
             <option value="DRAFT">Draft</option>
           </select>
+          <div className="flex flex-col gap-2 sm:col-span-2 lg:col-span-3 sm:flex-row sm:items-center">
+            <input
+              placeholder="Garment image URL (or upload below)"
+              value={form.imageUrl}
+              onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
+              className="flex-1 border border-black/20 px-3 py-2 text-xs"
+            />
+            <label className="cursor-pointer border border-black/25 bg-[#f5f5f5] px-4 py-2 text-center text-[10px] uppercase tracking-[0.2em] hover:border-black">
+              {uploading ? 'Uploading…' : 'Upload Clothing Photo'}
+              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleUpload} className="hidden" />
+            </label>
+          </div>
           <button type="submit" className="bg-black py-2.5 text-[10px] uppercase tracking-[0.22em] text-white sm:col-span-2 lg:col-span-3">
             Save Product
           </button>
