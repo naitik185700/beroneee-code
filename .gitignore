@@ -1,0 +1,10 @@
+.env
+.env*.local
+.pgdata/
+node_modules/
+.next/
+out/
+build/
+coverage/
+tsconfig.tsbuildinfo
+.DS_Store
