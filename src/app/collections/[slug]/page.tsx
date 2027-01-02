@@ -6,6 +6,8 @@ import { SiteHeader } from '@/components/shared/SiteHeader';
 import { SiteFooter } from '@/components/shared/SiteFooter';
 import { ProductCard } from '@/components/storefront/ProductCard';
 import { CollectionHero } from '@/components/storytelling/CollectionHero';
+import { CollectionTimeline } from '@/components/storytelling/CollectionTimeline';
+import { JsonLd } from '@/components/seo/JsonLd';
 import { CinematicEntrance } from '@/components/storefront/CinematicEntrance';
 
 export const dynamic = 'force-dynamic';
@@ -86,7 +88,30 @@ export default async function CollectionPage({
   const dbCollection = isSpecial
     ? null
     : await prisma.collection
-        .findFirst({ where: { slug, status: { in: ['PUBLISHED', 'ARCHIVED'] }, deletedAt: null } })
+        .findFirst({
+          where: { slug, status: { in: ['PUBLISHED', 'ARCHIVED'] }, deletedAt: null },
+          include: {
+            chapters: {
+              where: { status: 'PUBLISHED' },
+              orderBy: { sortOrder: 'asc' },
+              include: {
+                panels: { orderBy: { sortOrder: 'asc' } },
+                characters: { orderBy: { sortOrder: 'asc' } },
+                products: {
+                  orderBy: { sortOrder: 'asc' },
+                  include: {
+                    product: {
+                      include: {
+                        images: { orderBy: { sortOrder: 'asc' }, take: 1 },
+                        edition: { select: { editionCode: true, totalQuantity: true, lifecycleStatus: true } },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        })
         .catch(() => null);
 
   const meta = SPECIAL_TITLES[slug] ?? {
@@ -127,7 +152,10 @@ export default async function CollectionPage({
       skip: (page - 1) * pageSize,
       take: pageSize,
       orderBy,
-      include: { images: { orderBy: { sortOrder: 'asc' }, take: 1 } },
+      include: {
+        images: { orderBy: { sortOrder: 'asc' }, take: 1 },
+        edition: { select: { editionCode: true, totalQuantity: true, soldQuantity: true, lifecycleStatus: true } },
+      },
     }),
     prisma.product.count({ where }),
     prisma.category.findMany({ where: { isActive: true, deletedAt: null }, orderBy: { sortOrder: 'asc' } }),
@@ -142,8 +170,21 @@ export default async function CollectionPage({
     return `/collections/${slug}${qs ? `?${qs}` : ''}`;
   };
 
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
+
   return (
     <div className="min-h-screen bg-[#F1EBDD] text-[#171717]">
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl },
+            { '@type': 'ListItem', position: 2, name: 'Collections', item: `${siteUrl}/collections` },
+            { '@type': 'ListItem', position: 3, name: meta.title, item: `${siteUrl}/collections/${slug}` },
+          ],
+        }}
+      />
       {slug === 'all' && (
         <CinematicEntrance
           storageKey="beronee_universe_collections_v1"
@@ -156,13 +197,67 @@ export default async function CollectionPage({
 
       {/* Editorial Story Hero for named DB collections */}
       {dbCollection ? (
-        <CollectionHero
-          name={dbCollection.name}
-          storyIntro={dbCollection.description}
-          editionLabel={dbCollection.status === 'ARCHIVED' ? 'Archived World' : 'BERONEE Edition'}
-          bannerUrl={dbCollection.bannerUrl ?? '/textures/historian.jpg'}
-          isArchived={dbCollection.status === 'ARCHIVED'}
-        />
+        <>
+          <CollectionHero
+            name={dbCollection.name}
+            subtitle={dbCollection.subtitle}
+            storyIntro={dbCollection.storyIntro ?? dbCollection.description}
+            inspiration={dbCollection.inspiration}
+            environment={dbCollection.environment}
+            editionLabel={dbCollection.editionLabel ?? (dbCollection.status === 'ARCHIVED' ? 'Archived World' : 'BERONEE Edition')}
+            bannerUrl={dbCollection.bannerUrl ?? '/textures/historian.jpg'}
+            isArchived={dbCollection.status === 'ARCHIVED'}
+            isFictionalNote={dbCollection.isFictionalNote}
+          />
+          {dbCollection.chapters.length > 0 && (
+            <CollectionTimeline
+              chapters={dbCollection.chapters.map((ch) => ({
+                id: ch.id,
+                chapterNumber: ch.chapterNumber,
+                title: ch.title,
+                slug: ch.slug,
+                subtitle: ch.subtitle,
+                narrative: ch.narrative,
+                environmentUrl: ch.environmentUrl,
+                layoutVariant: ch.layoutVariant,
+                isFictional: ch.isFictional,
+                panels: ch.panels.map((p) => ({
+                  id: p.id,
+                  title: p.title,
+                  caption: p.caption,
+                  dialogue: p.dialogue,
+                  imageUrl: p.imageUrl,
+                  alt: p.alt,
+                  panelSize: p.panelSize,
+                })),
+                characters: ch.characters.map((c) => ({
+                  id: c.id,
+                  name: c.name,
+                  role: c.role,
+                  bio: c.bio,
+                  imageUrl: c.imageUrl,
+                  alt: c.alt,
+                })),
+                products: ch.products.map((cp) => ({
+                  id: cp.product.id,
+                  name: cp.product.name,
+                  slug: cp.product.slug,
+                  basePrice: cp.product.basePrice.toString(),
+                  salePrice: cp.product.salePrice?.toString() ?? null,
+                  image: cp.product.images[0]?.url ?? null,
+                  isLimited: Boolean(cp.product.isLimited || cp.product.edition),
+                  isSoldOut: Boolean(
+                    cp.product.status === 'ARCHIVED' ||
+                      cp.product.isSoldOut ||
+                      (cp.product.edition && cp.product.edition.lifecycleStatus !== 'PUBLISHED'),
+                  ),
+                  editionIdentifier: cp.product.edition?.editionCode ?? cp.product.editionIdentifier,
+                  originalEditionQuantity: cp.product.edition?.totalQuantity ?? cp.product.originalEditionQuantity,
+                })),
+              }))}
+            />
+          )}
+        </>
       ) : (
         <div className="mx-auto max-w-[1440px] px-4 pt-16 sm:px-8 sm:pt-20">
           <div className="border-b border-[#88745F]/25 pb-10">
@@ -242,8 +337,14 @@ export default async function CollectionPage({
                   image: p.images[0]?.url ?? null,
                   isNewArrival: p.isNewArrival,
                   isBestSeller: p.isBestSeller,
-                  isLimited: p.isLimited,
-                  isSoldOut: p.status === 'ARCHIVED',
+                  isLimited: Boolean(p.isLimited || p.edition),
+                  isSoldOut: Boolean(
+                    p.status === 'ARCHIVED' ||
+                      p.isSoldOut ||
+                      (p.edition && p.edition.lifecycleStatus !== 'PUBLISHED'),
+                  ),
+                  editionIdentifier: p.edition?.editionCode ?? p.editionIdentifier,
+                  originalEditionQuantity: p.edition?.totalQuantity ?? p.originalEditionQuantity,
                 }}
               />
             ))}

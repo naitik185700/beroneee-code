@@ -53,7 +53,7 @@ export function SiteFooter() {
               <li><Link href="/collections" className="transition-colors hover:text-[#B6A58B]">Collections</Link></li>
               <li><Link href="/journal" className="transition-colors hover:text-[#B6A58B]">The Journal</Link></li>
               <li><Link href="/craftsmanship" className="transition-colors hover:text-[#B6A58B]">Craftsmanship</Link></li>
-              <li><Link href="/collections/archive" className="transition-colors hover:text-[#B6A58B]">Permanent Archive</Link></li>
+              <li><Link href="/archive" className="transition-colors hover:text-[#B6A58B]">Permanent Archive</Link></li>
             </ul>
           </div>
           <div>

@@ -34,8 +34,8 @@ export default function CraftsmanshipPage() {
             <p>
               Each edition is constructed in limited runs so proportion, finish, and consistency remain faithful to the original design intent.
             </p>
-            <Link href="/fabric-roll-demo" className="editorial-link inline-block pt-2 text-[10px] font-medium uppercase tracking-[0.3em] text-[#171717] hover:text-[#88745F]">
-              Open 3D Fabric Study →
+            <Link href="/collections/all" className="editorial-link inline-block pt-2 text-[10px] font-medium uppercase tracking-[0.3em] text-[#171717] hover:text-[#88745F]">
+              Shop the Collection →
             </Link>
           </div>
         </div>

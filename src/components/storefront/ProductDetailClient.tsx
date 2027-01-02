@@ -28,6 +28,7 @@ export interface ProductDetailDTO {
   editionIdentifier?: string | null;
   originalEditionQuantity?: number | null;
   soldQuantity?: number;
+  editionLifecycleStatus?: string | null;
   collectionSlug?: string | null;
   collectionName?: string | null;
   images: { id: string; url: string; alt: string | null }[];
@@ -39,6 +40,7 @@ export interface ProductDetailDTO {
 export function ProductDetailClient({ product }: { product: ProductDetailDTO }) {
   const { addItem, loading, error } = useCart();
   const [activeImg, setActiveImg] = useState(0);
+  const [zoomed, setZoomed] = useState(false);
   const [selectedId, setSelectedId] = useState<string>(
     product.variants.find((v) => v.available > 0)?.id ?? product.variants[0]?.id ?? '',
   );
@@ -99,18 +101,25 @@ export function ProductDetailClient({ product }: { product: ProductDetailDTO }) 
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
         {/* Oversized Editorial Gallery */}
         <div className="lg:col-span-7">
-          <div className="relative aspect-[4/5] w-full overflow-hidden border border-[#88745F]/25 bg-[#E6DDD0]">
+          <button
+            type="button"
+            onClick={() => setZoomed((z) => !z)}
+            aria-label={zoomed ? 'Reset image zoom' : 'Zoom in on garment photo'}
+            className={`relative block aspect-[4/5] w-full overflow-hidden border border-[#88745F]/25 bg-[#E6DDD0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#171717] ${
+              zoomed ? 'cursor-zoom-out' : 'cursor-zoom-in'
+            }`}
+          >
             <Image
               src={currentImage}
               alt={product.images[activeImg]?.alt ?? product.name}
               fill
               priority
               sizes="(max-width: 1024px) 100vw, 58vw"
-              className={`object-cover transition-transform duration-[1000ms] ease-out hover:scale-[1.03] ${
-                permanentlySoldOut ? 'opacity-80 grayscale-[30%]' : ''
-              }`}
+              className={`object-cover transition-transform duration-700 ease-out ${
+                zoomed ? 'scale-125' : 'scale-100 hover:scale-[1.03]'
+              } ${permanentlySoldOut ? 'opacity-80 grayscale-[30%]' : ''}`}
             />
-          </div>
+          </button>
 
           {product.images.length > 1 && (
             <div className="mt-4 flex gap-3 overflow-x-auto pb-1">

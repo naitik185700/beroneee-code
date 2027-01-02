@@ -186,7 +186,6 @@ export function SiteHeader() {
                   <li><Link href="/collections/all" onClick={() => setCollectionsOpen(false)} className="hover:text-[#88745F]">Shop Catalogue</Link></li>
                   <li><Link href="/collections/limited-edition" onClick={() => setCollectionsOpen(false)} className="hover:text-[#88745F]">Limited Editions</Link></li>
                   <li><Link href="/collections/archive" onClick={() => setCollectionsOpen(false)} className="hover:text-[#88745F]">Permanent Archive</Link></li>
-                  <li><Link href="/fabric-roll-demo" onClick={() => setCollectionsOpen(false)} className="hover:text-[#88745F]">3D Fabric Study</Link></li>
                 </ul>
               </div>
               <p className="mt-6 text-[10px] italic text-[#88745F]">
@@ -302,7 +301,6 @@ export function SiteHeader() {
                   ['The Journal', '/journal'],
                   ['Atelier & Craftsmanship', '/craftsmanship'],
                   ['Permanent Archive', '/collections/archive'],
-                  ['3D Fabric Study', '/fabric-roll-demo'],
                   ['Account', '/account'],
                 ] as const
               ).map(([label, href]) => (

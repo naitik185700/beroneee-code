@@ -10,52 +10,72 @@ import { JsonLd } from '@/components/seo/JsonLd';
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  const [heroBlock, collections, products] = await Promise.all([
+  const [heroBlock, collections, products, newArrivals, categories] = await Promise.all([
     prisma.contentBlock.findFirst({ where: { key: 'home.hero', status: 'PUBLISHED' } }).catch(() => null),
     prisma.collection
       .findMany({
         where: { status: { in: ['PUBLISHED', 'ARCHIVED'] }, deletedAt: null },
         orderBy: [{ status: 'asc' }, { sortOrder: 'asc' }],
-        take: 4,
+        take: 3,
       })
       .catch(() => []),
     prisma.product
       .findMany({
         where: { status: 'PUBLISHED', deletedAt: null },
-        include: { images: { orderBy: { sortOrder: 'asc' }, take: 1 } },
+        include: {
+          images: { orderBy: { sortOrder: 'asc' }, take: 1 },
+          edition: { select: { editionCode: true, totalQuantity: true, soldQuantity: true, lifecycleStatus: true } },
+        },
         orderBy: [{ isFeatured: 'desc' }, { createdAt: 'desc' }],
+        take: 8,
+      })
+      .catch(() => []),
+    prisma.product
+      .findMany({
+        where: { status: 'PUBLISHED', deletedAt: null, isNewArrival: true },
+        include: {
+          images: { orderBy: { sortOrder: 'asc' }, take: 1 },
+          edition: { select: { editionCode: true, totalQuantity: true, soldQuantity: true, lifecycleStatus: true } },
+        },
         take: 4,
       })
+      .catch(() => []),
+    prisma.category
+      .findMany({ where: { isActive: true, deletedAt: null }, orderBy: { sortOrder: 'asc' }, take: 4 })
       .catch(() => []),
   ]);
 
   const hero = (heroBlock?.data as { heading?: string; description?: string; ctaLabel?: string; ctaHref?: string } | null) ?? {};
+  const fallbackImages = ['/textures/adventurer.jpg', '/textures/historian.jpg', '/textures/linen-back.jpg'];
 
   const heroSlides: HeroSlide[] = [
     {
-      id: 'hero-3d-main',
-      eyebrow: 'BERONEE — Maison de Création',
-      title: hero.heading ?? 'Every Discovery Begins with the Unknown.',
+      id: 'hero-main',
+      eyebrow: 'BERONEE · Limited Editions',
+      title: hero.heading ?? 'Refined Essentials, Made Once.',
       subtitle:
         hero.description ??
-        'A luxury fashion house where every collection unfolds as an original story world. Made once. Remembered forever.',
-      ctaLabel: 'Explore the Collections',
-      ctaHref: '/collections',
-      mode: '3d',
+        'Handcrafted silhouettes produced in finite runs. Clean proportion, natural fabrics, and permanent archival identity.',
+      ctaLabel: 'Shop All Pieces',
+      ctaHref: '/collections/all',
+      secondaryLabel: 'New Arrivals',
+      secondaryHref: '/collections/new-arrivals',
+      imageUrl: '/textures/adventurer.jpg',
     },
     ...collections.slice(0, 2).map((c, idx) => ({
       id: `col-${c.id}`,
-      eyebrow: c.status === 'ARCHIVED' ? 'Archived World' : `Chapter 0${idx + 1} · Active Edition`,
+      eyebrow: c.status === 'ARCHIVED' ? 'Archived Edition' : `Collection 0${idx + 1}`,
       title: c.name,
-      subtitle: c.description ?? 'An independent artistic production crafted in limited quantities.',
-      ctaLabel: 'Discover the Story',
+      subtitle: c.description ?? 'Explore handcrafted pieces crafted in limited quantities.',
+      ctaLabel: 'Shop Collection',
       ctaHref: `/collections/${c.slug}`,
-      imageUrl: c.bannerUrl ?? (idx === 0 ? '/textures/historian.jpg' : '/textures/linen-back.jpg'),
-      mode: 'editorial' as const,
+      secondaryLabel: 'View Archive',
+      secondaryHref: '/collections/archive',
+      imageUrl: c.bannerUrl ?? fallbackImages[(idx + 1) % fallbackImages.length]!,
     })),
   ];
 
-  const fallbackImages = ['/textures/adventurer.jpg', '/textures/historian.jpg', '/textures/linen-back.jpg'];
+  const featuredProducts = newArrivals.length >= 4 ? newArrivals : products.slice(0, 4);
 
   return (
     <div className="min-h-screen bg-[#F1EBDD] text-[#171717]">
@@ -65,131 +85,65 @@ export default async function HomePage() {
           '@type': 'Organization',
           name: 'BERONEE',
           slogan: 'Every Discovery Begins with the Unknown.',
-          url: process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3002',
-          logo: `${process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3002'}/images/beronee-logo-dark.png`,
+          url: process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000',
+          logo: `${process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'}/images/beronee-logo-dark.png`,
         }}
       />
 
       <SiteHeader />
 
       <main>
-        {/* Full-Bleed Dior-Style Campaign Hero */}
+        {/* 1. Clean Full-Width Campaign Hero (no 3D roll) */}
         <HomeHeroCarousel slides={heroSlides} />
 
-        {/* Centered Editorial Manifesto */}
-        <section id="world" className="bg-[#F1EBDD] px-4 py-28 text-center text-[#171717] sm:px-8 sm:py-36">
-          <div className="mx-auto max-w-3xl">
-            <p className="text-[10px] uppercase tracking-[0.4em] text-[#88745F]">
-              The House of BERONEE
-            </p>
-            <h2 className="font-editorial mt-6 text-4xl font-light leading-[1.12] sm:text-6xl">
-              Not everything is meant to be known.
-            </h2>
-            <p className="mx-auto mt-6 max-w-xl text-sm leading-[1.95] text-[#524A42]">
-              Some stories disappear. Some are forgotten. Some wait to be discovered again. Every BERONEE collection is released as a finite world — when it sells out, it enters the archive forever.
-            </p>
-            <div className="mt-10 flex flex-wrap items-center justify-center gap-8">
-              <Link
-                href="/collections"
-                className="border border-[#171717] bg-[#171717] px-9 py-3.5 text-[10px] uppercase tracking-[0.3em] text-[#F1EBDD] transition-colors hover:bg-transparent hover:text-[#171717]"
-              >
-                All Collections
-              </Link>
-              <Link
-                href="/story"
-                className="editorial-link text-[10px] uppercase tracking-[0.3em] text-[#171717] hover:text-[#88745F]"
-              >
-                Our Story
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        {/* Full-Bleed Edge-to-Edge Campaign Diptych (Dior Flagship Aesthetic) */}
-        <section aria-label="Featured Campaigns" className="grid grid-cols-1 md:grid-cols-2">
-          {collections.slice(0, 2).map((c, idx) => (
-            <Link
-              key={c.id}
-              href={`/collections/${c.slug}`}
-              className="group relative block aspect-[4/5] overflow-hidden bg-[#171717] md:aspect-[5/6]"
-            >
-              <Image
-                src={c.bannerUrl ?? fallbackImages[idx % fallbackImages.length]!}
-                alt={c.name}
-                fill
-                sizes="(max-width: 768px) 100vw, 50vw"
-                className="object-cover transition-transform duration-[1400ms] ease-out group-hover:scale-[1.04]"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#171717]/80 via-[#171717]/15 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 p-8 text-center text-[#F1EBDD] sm:p-12">
-                <p className="text-[9px] uppercase tracking-[0.38em] text-[#B6A58B]">
-                  {c.status === 'ARCHIVED' ? 'Archived Edition' : `Edition 0${idx + 1}`}
-                </p>
-                <h3 className="font-editorial mt-3 text-4xl font-light sm:text-5xl">
-                  {c.name}
-                </h3>
-                <span className="editorial-link mt-5 text-[10px] uppercase tracking-[0.32em] text-[#F1EBDD]">
-                  Discover the Story
-                </span>
-              </div>
+        {/* 2. Quick Category Navigation Strip */}
+        <section className="border-b border-[#88745F]/20 bg-[#FAF7F0]">
+          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-center gap-x-8 gap-y-3 px-4 py-4 text-[10px] uppercase tracking-[0.26em] sm:px-8">
+            <Link href="/collections/all" className="font-medium text-[#171717] transition-colors hover:text-[#88745F]">
+              Shop All
             </Link>
-          ))}
-        </section>
-
-        {/* Full-Width Single Cinematic Feature Banner */}
-        <section className="relative flex min-h-[70svh] items-center justify-center overflow-hidden bg-[#171717] px-4 py-24 text-center text-[#F1EBDD] sm:px-8">
-          <Image
-            src="/textures/linen-back.jpg"
-            alt="BERONEE Atelier weave study"
-            fill
-            sizes="100vw"
-            className="animate-beronee-drift object-cover opacity-40"
-          />
-          <div className="absolute inset-0 bg-[#171717]/45" />
-          <div className="relative z-10 mx-auto max-w-2xl">
-            <p className="text-[10px] uppercase tracking-[0.4em] text-[#B6A58B]">
-              Atelier &amp; Craftsmanship
-            </p>
-            <h2 className="font-editorial mt-4 text-5xl font-light leading-[1.06] sm:text-7xl">
-              Made Once.
-              <br />
-              Remembered Forever.
-            </h2>
-            <p className="mx-auto mt-6 max-w-lg text-sm leading-[1.9] text-[#F1EBDD]/82">
-              Explore the physical grain, drape, and shadow of our textiles inside the interactive 3D fabric study.
-            </p>
-            <div className="mt-10 flex flex-wrap items-center justify-center gap-8">
+            <Link href="/collections/new-arrivals" className="text-[#524A42] transition-colors hover:text-[#171717]">
+              New Arrivals
+            </Link>
+            <Link href="/collections/best-sellers" className="text-[#524A42] transition-colors hover:text-[#171717]">
+              Best Sellers
+            </Link>
+            {categories.map((cat) => (
               <Link
-                href="/fabric-roll-demo"
-                className="border border-[#F1EBDD]/80 px-9 py-3.5 text-[10px] uppercase tracking-[0.32em] text-[#F1EBDD] transition-colors hover:bg-[#F1EBDD] hover:text-[#171717]"
+                key={cat.id}
+                href={`/collections/all?category=${encodeURIComponent(cat.slug)}`}
+                className="text-[#524A42] transition-colors hover:text-[#171717]"
               >
-                Open 3D Study
+                {cat.name}
               </Link>
-              <Link
-                href="/craftsmanship"
-                className="editorial-link text-[10px] uppercase tracking-[0.3em] text-[#F1EBDD] hover:text-[#B6A58B]"
-              >
-                The Atelier
-              </Link>
-            </div>
+            ))}
+            <Link href="/collections/limited-edition" className="text-[#88745F] transition-colors hover:text-[#171717]">
+              Limited Edition
+            </Link>
           </div>
         </section>
 
-        {/* Curated Editions Row */}
-        {products.length > 0 && (
-          <section className="bg-[#F7F3EA] px-4 py-24 text-[#171717] sm:px-8 sm:py-32">
-            <div className="mx-auto max-w-[1440px]">
-              <div className="mb-14 text-center">
-                <p className="text-[10px] uppercase tracking-[0.38em] text-[#88745F]">
-                  Limited Editions
-                </p>
-                <h2 className="font-editorial mt-3 text-4xl font-light sm:text-5xl">
-                  Current Silhouettes
+        {/* 3. Featured Products Grid */}
+        <section className="bg-[#F1EBDD] px-4 py-20 sm:px-8 sm:py-24">
+          <div className="mx-auto max-w-[1440px]">
+            <div className="mb-10 flex items-end justify-between border-b border-[#88745F]/25 pb-4">
+              <div>
+                <p className="text-[10px] uppercase tracking-[0.3em] text-[#88745F]">Featured</p>
+                <h2 className="font-editorial mt-1.5 text-3xl font-light sm:text-4xl">
+                  Current Editions
                 </h2>
               </div>
+              <Link
+                href="/collections/all"
+                className="editorial-link text-[10px] uppercase tracking-[0.26em] text-[#171717] hover:text-[#88745F]"
+              >
+                View All →
+              </Link>
+            </div>
 
-              <div className="grid grid-cols-2 gap-6 lg:grid-cols-4 lg:gap-8">
-                {products.map((p) => (
+            {featuredProducts.length > 0 ? (
+              <div className="grid grid-cols-2 gap-5 lg:grid-cols-4 lg:gap-7">
+                {featuredProducts.map((p) => (
                   <ProductCard
                     key={p.id}
                     product={{
@@ -199,78 +153,168 @@ export default async function HomePage() {
                       basePrice: p.basePrice.toString(),
                       salePrice: p.salePrice?.toString() ?? null,
                       image: p.images[0]?.url ?? null,
-                      isLimited: p.isLimited,
+                      isNewArrival: p.isNewArrival,
+                      isBestSeller: p.isBestSeller,
+                      isLimited: Boolean(p.isLimited || p.edition),
+                      isSoldOut: Boolean(p.isSoldOut || (p.edition && p.edition.lifecycleStatus !== 'PUBLISHED')),
+                      editionIdentifier: p.edition?.editionCode ?? p.editionIdentifier,
+                      originalEditionQuantity: p.edition?.totalQuantity ?? p.originalEditionQuantity,
                     }}
                   />
                 ))}
               </div>
+            ) : (
+              <div className="border border-[#88745F]/25 bg-[#FAF7F0] p-12 text-center text-xs text-[#88745F]">
+                No products published yet.
+              </div>
+            )}
+          </div>
+        </section>
 
-              <div className="mt-14 text-center">
+        {/* 4. Clean Collection Cards */}
+        <section className="bg-[#FAF7F0] px-4 py-20 sm:px-8 sm:py-24">
+          <div className="mx-auto max-w-[1440px]">
+            <div className="mb-10 flex items-end justify-between border-b border-[#88745F]/25 pb-4">
+              <div>
+                <p className="text-[10px] uppercase tracking-[0.3em] text-[#88745F]">Collections</p>
+                <h2 className="font-editorial mt-1.5 text-3xl font-light sm:text-4xl">
+                  Shop by Edition
+                </h2>
+              </div>
+              <Link
+                href="/collections"
+                className="editorial-link text-[10px] uppercase tracking-[0.26em] text-[#171717] hover:text-[#88745F]"
+              >
+                All Collections →
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+              {collections.map((c, idx) => (
+                <Link key={c.id} href={`/collections/${c.slug}`} className="group block">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden border border-[#88745F]/25 bg-[#E6DDD0]">
+                    <Image
+                      src={c.bannerUrl ?? fallbackImages[idx % fallbackImages.length]!}
+                      alt={c.name}
+                      fill
+                      sizes="(max-width: 768px) 100vw, 33vw"
+                      className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                    />
+                  </div>
+                  <div className="mt-4 flex items-center justify-between gap-2">
+                    <h3 className="font-editorial text-2xl font-light text-[#171717] group-hover:text-[#88745F]">
+                      {c.name}
+                    </h3>
+                    <span className="text-[10px] uppercase tracking-[0.24em] text-[#88745F]">
+                      Shop →
+                    </span>
+                  </div>
+                  {c.description && (
+                    <p className="mt-1 line-clamp-2 text-xs text-[#524A42]">{c.description}</p>
+                  )}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* 5. Full Catalogue Preview (if more than 4 products exist) */}
+        {products.length > 4 && (
+          <section className="bg-[#F1EBDD] px-4 py-20 sm:px-8 sm:py-24">
+            <div className="mx-auto max-w-[1440px]">
+              <div className="mb-10 flex items-end justify-between border-b border-[#88745F]/25 pb-4">
+                <div>
+                  <p className="text-[10px] uppercase tracking-[0.3em] text-[#88745F]">Catalogue</p>
+                  <h2 className="font-editorial mt-1.5 text-3xl font-light sm:text-4xl">
+                    More Pieces
+                  </h2>
+                </div>
                 <Link
                   href="/collections/all"
-                  className="editorial-link text-[10px] uppercase tracking-[0.32em] text-[#171717] hover:text-[#88745F]"
+                  className="editorial-link text-[10px] uppercase tracking-[0.26em] text-[#171717] hover:text-[#88745F]"
                 >
-                  View All Editions →
+                  Shop All →
                 </Link>
+              </div>
+              <div className="grid grid-cols-2 gap-5 lg:grid-cols-4 lg:gap-7">
+                {products.slice(4, 8).map((p) => (
+                  <ProductCard
+                    key={p.id}
+                    product={{
+                      id: p.id,
+                      name: p.name,
+                      slug: p.slug,
+                      basePrice: p.basePrice.toString(),
+                      salePrice: p.salePrice?.toString() ?? null,
+                      image: p.images[0]?.url ?? null,
+                      isNewArrival: p.isNewArrival,
+                      isBestSeller: p.isBestSeller,
+                      isLimited: Boolean(p.isLimited || p.edition),
+                      isSoldOut: Boolean(p.isSoldOut || (p.edition && p.edition.lifecycleStatus !== 'PUBLISHED')),
+                      editionIdentifier: p.edition?.editionCode ?? p.editionIdentifier,
+                      originalEditionQuantity: p.edition?.totalQuantity ?? p.originalEditionQuantity,
+                    }}
+                  />
+                ))}
               </div>
             </div>
           </section>
         )}
 
-        {/* The Journal Triptych */}
-        <section className="bg-[#F1EBDD] px-4 py-24 text-[#171717] sm:px-8 sm:py-32">
-          <div className="mx-auto max-w-[1440px]">
-            <div className="mb-14 flex flex-col items-center justify-between gap-4 border-b border-[#88745F]/25 pb-6 text-center sm:flex-row sm:text-left">
-              <div>
-                <p className="text-[10px] uppercase tracking-[0.34em] text-[#88745F]">The Journal</p>
-                <h2 className="font-editorial mt-2 text-4xl font-light sm:text-5xl">
-                  Folklore, Research &amp; Notes
-                </h2>
+        {/* 6. Clean Service & Promise Strip */}
+        <section className="border-y border-[#88745F]/20 bg-[#171717] px-4 py-14 text-[#F1EBDD] sm:px-8">
+          <div className="mx-auto grid max-w-[1440px] grid-cols-2 gap-8 text-center lg:grid-cols-4">
+            {[
+              ['Express Shipping', 'Complimentary above ₹5,000'],
+              ['Limited Editions', 'Fixed quantity · Never restocked'],
+              ['Secure Checkout', 'COD & verified payment flow'],
+              ['Easy Returns', '7-day return window on unworn items'],
+            ].map(([title, sub]) => (
+              <div key={title}>
+                <p className="text-[10px] font-medium uppercase tracking-[0.28em] text-[#B6A58B]">
+                  {title}
+                </p>
+                <p className="mt-2 text-xs text-[#F1EBDD]/80">{sub}</p>
               </div>
+            ))}
+          </div>
+        </section>
+
+        {/* 7. Minimal Brand Note */}
+        <section className="bg-[#F1EBDD] px-4 py-20 text-center sm:px-8 sm:py-24">
+          <div className="mx-auto max-w-2xl">
+            <p className="text-[10px] uppercase tracking-[0.34em] text-[#88745F]">BERONEE</p>
+            <h2 className="font-editorial mt-3 text-3xl font-light sm:text-5xl">
+              Made Once. Remembered Forever.
+            </h2>
+            <p className="mt-4 text-sm leading-relaxed text-[#524A42]">
+              Every BERONEE garment is released in a finite run. Once an edition sells out, it is archived permanently without automatic restocking.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-6">
               <Link
-                href="/journal"
+                href="/collections/all"
+                className="bg-[#171717] px-8 py-3.5 text-[10px] uppercase tracking-[0.28em] text-[#F1EBDD] transition-colors hover:bg-[#262421]"
+              >
+                Shop Collection
+              </Link>
+              <Link
+                href="/archive"
                 className="editorial-link text-[10px] uppercase tracking-[0.28em] text-[#171717] hover:text-[#88745F]"
               >
-                Read the Journal →
+                Permanent Archive →
               </Link>
-            </div>
-
-            <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
-              {[
-                {
-                  category: 'Creative Direction',
-                  title: 'On Silence, Shadow & Handwoven Linen',
-                  image: '/textures/linen-back.jpg',
-                },
-                {
-                  category: 'World Building',
-                  title: 'Notes from the Archive: Inventing a Story Universe',
-                  image: '/textures/historian.jpg',
-                },
-                {
-                  category: 'Philosophy',
-                  title: 'Why We Archive Every Sold-Out Edition',
-                  image: '/textures/adventurer.jpg',
-                },
-              ].map((entry) => (
-                <Link key={entry.title} href="/journal" className="group block text-center">
-                  <div className="relative aspect-[4/3] overflow-hidden border border-[#88745F]/25 bg-[#E6DDD0]">
-                    <Image
-                      src={entry.image}
-                      alt={entry.title}
-                      fill
-                      sizes="(max-width: 768px) 100vw, 33vw"
-                      className="object-cover transition-transform duration-[1100ms] group-hover:scale-[1.03]"
-                    />
-                  </div>
-                  <p className="mt-5 text-[9px] uppercase tracking-[0.32em] text-[#88745F]">
-                    {entry.category}
-                  </p>
-                  <h3 className="font-editorial mt-2 text-2xl font-light leading-snug text-[#171717] group-hover:text-[#88745F]">
-                    {entry.title}
-                  </h3>
-                </Link>
-              ))}
+              <Link
+                href="/journal"
+                className="editorial-link text-[10px] uppercase tracking-[0.28em] text-[#88745F] hover:text-[#171717]"
+              >
+                The Journal →
+              </Link>
+              <Link
+                href="/story"
+                className="editorial-link text-[10px] uppercase tracking-[0.28em] text-[#171717] hover:text-[#88745F]"
+              >
+                Read Our Story →
+              </Link>
             </div>
           </div>
         </section>

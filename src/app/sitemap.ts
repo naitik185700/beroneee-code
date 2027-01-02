@@ -15,7 +15,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .catch(() => []),
   ]);
 
-  const staticRoutes = ['', '/collections', '/collections/all', '/collections/archive', '/story', '/craftsmanship', '/journal', '/fabric-roll-demo', '/contact', '/shipping-and-returns', '/privacy', '/terms'];
+  const staticRoutes = ['', '/collections', '/collections/all', '/archive', '/collections/archive', '/story', '/craftsmanship', '/journal', '/contact', '/shipping-and-returns', '/privacy', '/terms'];
 
   return [
     ...staticRoutes.map((route) => ({ url: `${baseUrl}${route}`, lastModified: new Date() })),

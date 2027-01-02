@@ -1,13 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 
 const DEFAULT_STORAGE_KEY = 'beronee_universe_entrance_v1';
 
 /**
- * Full-screen Dior-style cinematic opening shown when entering the Collections universe.
+ * Full-screen editorial opening shown when entering the Collections universe.
  * Optional/dismissible, never blocks navigation, and clicking the logo returns home (/).
  */
 export function CinematicEntrance({
@@ -24,16 +24,7 @@ export function CinematicEntrance({
   const [visible, setVisible] = useState(false);
   const [exiting, setExiting] = useState(false);
 
-  useEffect(() => {
-    try {
-      const dismissed = window.sessionStorage.getItem(storageKey);
-      if (!dismissed) setVisible(true);
-    } catch {
-      setVisible(true);
-    }
-  }, [storageKey]);
-
-  const enter = () => {
+  const enter = useCallback(() => {
     setExiting(true);
     try {
       window.sessionStorage.setItem(storageKey, '1');
@@ -41,7 +32,19 @@ export function CinematicEntrance({
       // Ignore storage errors
     }
     window.setTimeout(() => setVisible(false), 620);
-  };
+  }, [storageKey]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const dismissed = window.sessionStorage.getItem(storageKey);
+        if (!dismissed) setVisible(true);
+      } catch {
+        setVisible(true);
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [storageKey]);
 
   useEffect(() => {
     if (!visible) return;
@@ -50,7 +53,7 @@ export function CinematicEntrance({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [visible]);
+  }, [visible, enter]);
 
   if (!visible) return null;
 
@@ -63,7 +66,6 @@ export function CinematicEntrance({
         exiting ? 'pointer-events-none opacity-0' : 'opacity-100'
       }`}
     >
-      {/* Ambient campaign backdrop */}
       <div className="pointer-events-none absolute inset-0">
         <Image
           src="/textures/adventurer.jpg"
@@ -76,7 +78,6 @@ export function CinematicEntrance({
         <div className="absolute inset-0 bg-gradient-to-b from-[#171717]/80 via-[#171717]/40 to-[#171717]/92" />
       </div>
 
-      {/* Top chrome: Back to Home + Skip */}
       <div className="relative z-10 flex w-full max-w-[1440px] items-center justify-between">
         <Link
           href="/"
@@ -93,7 +94,6 @@ export function CinematicEntrance({
         </button>
       </div>
 
-      {/* Center Dior-style lockup — logo navigates to / */}
       <div className="relative z-10 flex flex-col items-center text-center">
         <Link
           href="/"
@@ -125,7 +125,6 @@ export function CinematicEntrance({
         </button>
       </div>
 
-      {/* Bottom statement */}
       <p className="relative z-10 text-[9px] uppercase tracking-[0.34em] text-[#B6A58B]/80">
         Made Once · Remembered Forever
       </p>
