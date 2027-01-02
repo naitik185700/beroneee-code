@@ -81,12 +81,14 @@ describe('orders', () => {
     const hist = await prisma.orderStatusHistory.count({ where: { orderId: order.id } });
     expect(hist).toBe(3);
   });
-  it('restocks on cancellation', async () => {
+  it('does not auto-restock committed stock on cancellation and records audit trail', async () => {
     const v = await freshVariant(5);
     const { order } = await cod(v.id, 2, `cx-${Date.now()}`);
     expect((await prisma.inventory.findUniqueOrThrow({ where: { variantId: v.id } })).quantity).toBe(3);
     await cancelOrder(order.id, 'Customer request', null);
-    expect((await prisma.inventory.findUniqueOrThrow({ where: { variantId: v.id } })).quantity).toBe(5);
+    expect((await prisma.inventory.findUniqueOrThrow({ where: { variantId: v.id } })).quantity).toBe(3);
+    const m = await prisma.inventoryMovement.findFirst({ where: { reference: order.orderNumber, reason: 'ORDER_CANCEL_NO_RESTOCK' } });
+    expect(m).not.toBeNull();
   });
   it('blocks Razorpay orders when gateway is unconfigured (no fake success)', async () => {
     const v = await freshVariant(5);

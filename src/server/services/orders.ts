@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { HttpError } from '@/lib/auth';
 import { priceCart } from '@/server/services/pricing';
 import { reserveStock, releaseStock, commitReservation } from '@/server/services/inventory';
+import { allocateEditionSerialsTx } from '@/server/services/editions';
 import { createGatewayOrder, razorpayConfigured } from '@/lib/payments';
 import { D } from '@/lib/money';
 
@@ -127,6 +128,18 @@ export async function confirmOrder(orderId: string, note: string) {
       await tx.stockReservation.update({ where: { id: r.id }, data: { status: 'COMMITTED' } });
     }
 
+    // Allocate permanent EditionSerial & OwnershipRecord for any formal Edition items
+    for (const it of o.items) {
+      await allocateEditionSerialsTx(tx, {
+        orderId: o.id,
+        orderItemId: it.id,
+        productId: it.productId,
+        variantId: it.variantId,
+        quantity: it.quantity,
+        userId: o.userId,
+      });
+    }
+
     // Track soldQuantity & lock sold-out limited editions permanently
     const byProduct = new Map<string, number>();
     for (const it of o.items) {
@@ -181,6 +194,25 @@ export async function cancelOrder(orderId: string, note: string, actorUserId: st
             adminUserId: actorUserId,
           },
         });
+        const orderItem = o.items.find((it) => it.variantId === r.variantId);
+        if (orderItem) {
+          const ed = await tx.edition.findUnique({ where: { productId: orderItem.productId }, select: { id: true, soldQuantity: true } });
+          if (ed) {
+            await tx.editionLedger.create({
+              data: {
+                editionId: ed.id,
+                eventType: 'ORDER_CANCEL_NO_RESTOCK',
+                quantityChange: 0,
+                previousQuantity: ed.soldQuantity,
+                newQuantity: ed.soldQuantity,
+                orderId: o.id,
+                orderItemId: orderItem.id,
+                actorUserId,
+                metadata: { note },
+              },
+            });
+          }
+        }
         await tx.stockReservation.update({ where: { id: r.id }, data: { status: 'RELEASED' } });
       }
     }

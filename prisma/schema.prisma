@@ -46,6 +46,8 @@ model User {
   couponUsages   CouponUsage[]
   returnRequests ReturnRequest[]
   movements      InventoryMovement[]
+  ownershipRecords    OwnershipRecord[]
+  editionLedgerEvents EditionLedger[]
 
   @@index([type, status])
 }
@@ -255,6 +257,7 @@ model Product {
   wishlistItems WishlistItem[]
   orderItems    OrderItem[]
   chapterLinks  ChapterProduct[]
+  edition       Edition?
 
   @@index([status, deletedAt])
   @@index([name])
@@ -285,6 +288,7 @@ model ProductVariant {
   orderItems       OrderItem[]
   movements        InventoryMovement[]
   reservations     StockReservation[]
+  editionAllocations EditionVariantAllocation[]
   @@unique([productId, size, color])
   @@index([productId])
 }
@@ -497,7 +501,9 @@ model Order {
   shipments Shipment[]
   returns   ReturnRequest[]
   reservations StockReservation[]
-  couponUsage CouponUsage?
+  couponUsage  CouponUsage?
+  editionLedgerEvents EditionLedger[]
+  ownershipRecords    OwnershipRecord[]
 
   @@index([userId])
   @@index([status, createdAt])
@@ -522,6 +528,8 @@ model OrderItem {
   product    Product  @relation(fields: [productId], references: [id])
   variant    ProductVariant @relation(fields: [variantId], references: [id])
   returnItems ReturnItem[]
+  editionSerials   EditionSerial[]
+  ownershipRecords OwnershipRecord[]
   @@index([orderId])
 }
 
@@ -602,13 +610,26 @@ model Refund {
   @@index([paymentId])
 }
 
+enum WebhookEventStatus {
+  RECEIVED
+  PROCESSING
+  PROCESSED
+  FAILED
+}
+
 model PaymentWebhookEvent {
-  id         String   @id @default(uuid()) @db.Uuid
-  eventId    String   @unique
-  eventType  String
-  payload    Json
+  id          String             @id @default(uuid()) @db.Uuid
+  eventId     String             @unique
+  eventType   String
+  status      WebhookEventStatus @default(RECEIVED)
+  attempts    Int                @default(0)
+  lastError   String?
+  lockedAt    DateTime?
+  payload     Json
   processedAt DateTime?
-  createdAt  DateTime @default(now())
+  createdAt   DateTime           @default(now())
+
+  @@index([status])
 }
 
 // ───────── SHIPPING ─────────
@@ -944,4 +965,145 @@ model JournalArticle {
 
   @@index([status, publishedAt])
   @@index([category])
+}
+
+// ───────── EDITION ENGINE & OWNERSHIP (PHASE 1) ─────────
+enum EditionLifecycleStatus {
+  DRAFT
+  PUBLISHED
+  SOLD_OUT
+  CLOSED
+  ARCHIVED
+}
+
+enum SerialAllocationStatus {
+  ALLOCATED
+  VOIDED
+}
+
+enum OwnershipStatus {
+  ACTIVE
+  TRANSFERRED
+  REVOKED
+}
+
+enum EditionLedgerEventType {
+  EDITION_CREATED
+  EDITION_UPDATED
+  ALLOCATION_SET
+  EDITION_PUBLISHED
+  SALE_COMMITTED
+  SERIAL_ALLOCATED
+  SERIAL_VOIDED
+  OWNERSHIP_CREATED
+  EDITION_SOLD_OUT
+  EDITION_CLOSED
+  EDITION_ARCHIVED
+  ORDER_CANCEL_NO_RESTOCK
+  RETURN_NO_REPLENISH
+}
+
+model Edition {
+  id                String                 @id @default(uuid()) @db.Uuid
+  productId         String                 @unique @db.Uuid
+  editionCode       String                 @unique
+  editionName       String
+  totalQuantity     Int
+  allocatedQuantity Int                    @default(0)
+  soldQuantity      Int                    @default(0)
+  lifecycleStatus   EditionLifecycleStatus @default(DRAFT)
+  publishedAt       DateTime?
+  closedAt          DateTime?
+  archivedAt        DateTime?
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+
+  product          Product                    @relation(fields: [productId], references: [id])
+  allocations      EditionVariantAllocation[]
+  serials          EditionSerial[]
+  ledgerEvents     EditionLedger[]
+  ownershipRecords OwnershipRecord[]
+
+  @@index([lifecycleStatus])
+  @@index([productId])
+}
+
+model EditionVariantAllocation {
+  id                String   @id @default(uuid()) @db.Uuid
+  editionId         String   @db.Uuid
+  productVariantId  String   @db.Uuid
+  allocatedQuantity Int
+  soldQuantity      Int      @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  edition Edition        @relation(fields: [editionId], references: [id], onDelete: Cascade)
+  variant ProductVariant @relation(fields: [productVariantId], references: [id])
+
+  @@unique([editionId, productVariantId])
+  @@index([editionId])
+  @@index([productVariantId])
+}
+
+model EditionSerial {
+  id               String                 @id @default(uuid()) @db.Uuid
+  editionId        String                 @db.Uuid
+  orderItemId      String?                @db.Uuid
+  serialNumber     Int
+  allocationStatus SerialAllocationStatus @default(ALLOCATED)
+  allocatedAt      DateTime?
+  createdAt        DateTime               @default(now())
+
+  edition         Edition          @relation(fields: [editionId], references: [id])
+  orderItem       OrderItem?       @relation(fields: [orderItemId], references: [id])
+  ownershipRecord OwnershipRecord?
+
+  @@unique([editionId, serialNumber])
+  @@index([editionId, allocationStatus])
+  @@index([orderItemId])
+}
+
+model EditionLedger {
+  id               String                 @id @default(uuid()) @db.Uuid
+  editionId        String                 @db.Uuid
+  eventType        EditionLedgerEventType
+  quantityChange   Int                    @default(0)
+  previousQuantity Int
+  newQuantity      Int
+  orderId          String?                @db.Uuid
+  orderItemId      String?                @db.Uuid
+  actorUserId      String?                @db.Uuid
+  metadata         Json?
+  createdAt        DateTime               @default(now())
+
+  edition Edition @relation(fields: [editionId], references: [id])
+  order   Order?  @relation(fields: [orderId], references: [id])
+  actor   User?   @relation(fields: [actorUserId], references: [id])
+
+  @@index([editionId, createdAt])
+  @@index([eventType])
+  @@index([orderId])
+}
+
+model OwnershipRecord {
+  id              String          @id @default(uuid()) @db.Uuid
+  userId          String          @db.Uuid
+  editionId       String          @db.Uuid
+  editionSerialId String          @unique @db.Uuid
+  orderId         String          @db.Uuid
+  orderItemId     String          @db.Uuid
+  ownershipStatus OwnershipStatus @default(ACTIVE)
+  acquiredAt      DateTime        @default(now())
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  user          User          @relation(fields: [userId], references: [id])
+  edition       Edition       @relation(fields: [editionId], references: [id])
+  editionSerial EditionSerial @relation(fields: [editionSerialId], references: [id])
+  order         Order         @relation(fields: [orderId], references: [id])
+  orderItem     OrderItem     @relation(fields: [orderItemId], references: [id])
+
+  @@index([userId, acquiredAt])
+  @@index([editionId])
+  @@index([orderId])
 }

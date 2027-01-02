@@ -25,7 +25,10 @@ export async function priceCart(
       isAvailable: true,
       product: { status: 'PUBLISHED', isSoldOut: false, deletedAt: null },
     },
-    include: { product: { include: { categories: true, collections: true } }, inventory: true },
+    include: {
+      product: { include: { categories: true, collections: true, edition: true } },
+      inventory: true,
+    },
   });
   const byId = new Map(variants.map((v) => [v.id, v]));
   const lines: PricedLine[] = [];
@@ -33,6 +36,9 @@ export async function priceCart(
     if (!Number.isInteger(it.quantity) || it.quantity < 1 || it.quantity > 20) throw new HttpError(400, 'Invalid quantity', 'validation');
     const v = byId.get(it.variantId);
     if (!v) throw new HttpError(404, 'Item unavailable', 'unavailable');
+    if (v.product.edition && v.product.edition.lifecycleStatus !== 'PUBLISHED') {
+      throw new HttpError(409, `${v.product.name} edition is ${v.product.edition.lifecycleStatus.toLowerCase()}`, 'edition_unavailable');
+    }
     const avail = (v.inventory?.quantity ?? 0) - (v.inventory?.reserved ?? 0);
     if (avail < it.quantity) throw new HttpError(409, `Insufficient stock for ${v.product.name} (${v.size})`, 'out_of_stock');
     const unit = D(v.priceOverride ?? v.product.salePrice ?? v.product.basePrice);
