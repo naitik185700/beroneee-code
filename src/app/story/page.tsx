@@ -13,10 +13,10 @@ export const metadata: Metadata = {
 export default function StoryPage() {
   return (
     <div className="min-h-screen bg-[#F1EBDD] text-[#171717]">
-      <SiteHeader />
+      <SiteHeader overlayHero />
       <main>
         <section className="relative min-h-[62svh] overflow-hidden bg-[#171717] text-[#F1EBDD]">
-          <Image src="/textures/adventurer.jpg" alt="BERONEE world campaign" fill priority sizes="100vw" className="object-cover opacity-40" />
+          <Image src="/images/story/scene-courtyard-manga.jpg" alt="BERONEE manga-style campaign" fill priority sizes="100vw" className="object-cover opacity-60" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#171717] via-[#171717]/40 to-transparent" />
           <div className="relative z-10 mx-auto flex min-h-[62svh] max-w-[1440px] flex-col justify-end px-4 pb-16 pt-28 sm:px-8">
             <p className="text-[10px] uppercase tracking-[0.36em] text-[#B6A58B]">Our World</p>

@@ -193,7 +193,7 @@ export default async function CollectionPage({
           ctaLabel="Enter the Universe"
         />
       )}
-      <SiteHeader />
+      <SiteHeader overlayHero={Boolean(dbCollection)} />
 
       {/* Editorial Story Hero for named DB collections */}
       {dbCollection ? (
@@ -205,7 +205,7 @@ export default async function CollectionPage({
             inspiration={dbCollection.inspiration}
             environment={dbCollection.environment}
             editionLabel={dbCollection.editionLabel ?? (dbCollection.status === 'ARCHIVED' ? 'Archived World' : 'BERONEE Edition')}
-            bannerUrl={dbCollection.bannerUrl ?? '/textures/historian.jpg'}
+            bannerUrl={dbCollection.bannerUrl ?? '/images/collections/signature-hero.jpg'}
             isArchived={dbCollection.status === 'ARCHIVED'}
             isFictionalNote={dbCollection.isFictionalNote}
           />

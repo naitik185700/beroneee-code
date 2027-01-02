@@ -18,7 +18,7 @@ const ENTRIES = [
     category: 'Creative Direction',
     title: 'On Silence, Shadow & Handwoven Linen',
     excerpt: 'Why quiet silhouettes carry greater permanence than fleeting ornament.',
-    image: '/textures/linen-back.jpg',
+    image: '/images/story/scene-jaipur-arch.jpg',
     note: 'Editorial Preview',
   },
   {
@@ -26,7 +26,7 @@ const ENTRIES = [
     category: 'World Building',
     title: 'Notes from the Archive: Inventing a Story Universe',
     excerpt: 'How fictional chapters, graphic-novel frames, and garments inform one another.',
-    image: '/textures/historian.jpg',
+    image: '/images/story/scene-courtyard-manga.jpg',
     note: 'Editorial Preview',
   },
   {
@@ -34,7 +34,7 @@ const ENTRIES = [
     category: 'Philosophy',
     title: 'Why We Archive Every Sold-Out Edition',
     excerpt: 'Permanence, restraint, and honoring the original finite production run.',
-    image: '/textures/adventurer.jpg',
+    image: '/images/story/scene-desert.jpg',
     note: 'Editorial Preview',
   },
 ];

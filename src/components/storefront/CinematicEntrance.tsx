@@ -68,7 +68,7 @@ export function CinematicEntrance({
     >
       <div className="pointer-events-none absolute inset-0">
         <Image
-          src="/textures/adventurer.jpg"
+          src="/images/story/scene-courtyard-manga.jpg"
           alt="BERONEE universe campaign backdrop"
           fill
           priority

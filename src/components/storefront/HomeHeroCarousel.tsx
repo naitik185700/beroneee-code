@@ -39,9 +39,9 @@ export function HomeHeroCarousel({ slides }: { slides: HeroSlide[] }) {
       aria-label="BERONEE featured campaigns"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      className="relative h-[76svh] min-h-[500px] max-h-[780px] w-full overflow-hidden bg-[#171717] text-[#F1EBDD]"
+      className="relative h-[92svh] min-h-[600px] max-h-[920px] w-full overflow-hidden bg-[#070707] text-[#F1EBDD]"
     >
-      {/* Clean full-bleed campaign image (no WebGL / no 3D roll) */}
+      {/* Clean full-bleed dark campaign image */}
       <div className="absolute inset-0">
         <Image
           key={current.id}
@@ -50,14 +50,14 @@ export function HomeHeroCarousel({ slides }: { slides: HeroSlide[] }) {
           fill
           priority
           sizes="100vw"
-          className="object-cover transition-transform duration-[1200ms] ease-out"
+          className="object-cover brightness-[0.52] contrast-[1.08] transition-transform duration-[1400ms] ease-out"
         />
       </div>
 
-      {/* Subtle readability scrim */}
+      {/* Deep obsidian cinematic scrim so merged header & title stay razor sharp */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#171717]/82 via-[#171717]/28 to-[#171717]/18"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070707]/95 via-[#070707]/38 to-[#070707]/68"
       />
 
       {/* Clean ecommerce hero lockup */}

@@ -14,7 +14,11 @@ export const metadata: Metadata = {
   alternates: { canonical: '/collections' },
 };
 
-const FALLBACK_IMAGES = ['/textures/adventurer.jpg', '/textures/historian.jpg', '/textures/linen-back.jpg'];
+const FALLBACK_IMAGES = [
+  '/images/collections/signature-hero.jpg',
+  '/images/collections/handcrafted-essentials.jpg',
+  '/images/collections/limited-edition.jpg',
+];
 
 export default async function CollectionsIndexPage() {
   const collections = await prisma.collection

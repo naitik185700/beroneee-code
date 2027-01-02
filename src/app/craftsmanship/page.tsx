@@ -24,7 +24,7 @@ export default function CraftsmanshipPage() {
 
         <div className="mt-16 grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-center">
           <div className="relative aspect-[16/10] overflow-hidden border border-[#88745F]/30 lg:col-span-7">
-            <Image src="/textures/linen-back.jpg" alt="Close-up of woven fabric grain" fill sizes="(max-width: 1024px) 100vw, 60vw" className="object-cover" />
+            <Image src="/images/collections/handcrafted-essentials.jpg" alt="BERONEE garments hanging in the atelier" fill sizes="(max-width: 1024px) 100vw, 60vw" className="object-cover" />
           </div>
           <div className="space-y-5 text-sm leading-[1.9] text-[#524A42] lg:col-span-5">
             <h2 className="font-editorial text-3xl font-light text-[#171717]">Fabric Before Form</h2>

@@ -25,7 +25,7 @@ export function CollectionHero({
   isFictionalNote,
 }: CollectionHeroProps) {
   return (
-    <section className="relative min-h-[78svh] w-full overflow-hidden bg-[#171717] text-[#F1EBDD]">
+    <section className="relative min-h-[90svh] w-full overflow-hidden bg-[#070707] text-[#F1EBDD]">
       {bannerUrl && (
         <div className="pointer-events-none absolute inset-0">
           <Image
@@ -34,13 +34,13 @@ export function CollectionHero({
             fill
             priority
             sizes="100vw"
-            className="animate-beronee-drift object-cover opacity-55"
+            className="animate-beronee-drift object-cover opacity-85 brightness-[0.9] contrast-[1.06]"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#171717] via-[#171717]/45 to-[#171717]/30" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#070707]/80 via-[#070707]/18 to-[#070707]/42" />
         </div>
       )}
 
-      <div className="relative z-10 mx-auto flex min-h-[78svh] max-w-[1440px] flex-col justify-end px-4 pb-16 pt-28 sm:px-8 sm:pb-24">
+      <div className="relative z-10 mx-auto flex min-h-[90svh] max-w-[1440px] flex-col justify-end px-4 pb-20 pt-36 sm:px-8 sm:pb-24">
         <div className="max-w-3xl">
           <div className="flex flex-wrap items-center gap-3 text-[10px] uppercase tracking-[0.3em] text-[#B6A58B]">
             <span>{editionLabel ?? 'BERONEE Edition'}</span>

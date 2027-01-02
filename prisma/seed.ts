@@ -65,7 +65,13 @@ async function seedDev() {
     { name: 'Historian Cotton Shirt', slug: 'historian-cotton-shirt', sku: 'BN-SH-004', price: '6400', sale: null, cat: 1, col: 1, flags: { isBestSeller: true } },
     { name: 'Wanderer Field Jacket', slug: 'wanderer-field-jacket', sku: 'BN-JK-005', price: '18900', sale: null, cat: 0, col: 2, flags: { isLimited: true } },
   ];
-  const images = ['/textures/adventurer.jpg', '/textures/historian.jpg', '/textures/linen-back.jpg'];
+  const images = [
+    '/images/products/unknown-linen-overshirt.jpg',
+    '/images/products/atlas-wool-coat.jpg',
+    '/images/products/archive-pleated-trouser.jpg',
+    '/images/products/historian-cotton-shirt.jpg',
+    '/images/products/wanderer-field-jacket.jpg',
+  ];
   for (const [pi, p] of products.entries()) {
     const existing = await prisma.product.findUnique({ where: { slug: p.slug } });
     if (existing) continue;
@@ -77,7 +83,7 @@ async function seedDev() {
         fabricComposition: '100% natural linen/cotton blend', careInstructions: 'Dry clean or cold hand wash. Line dry.',
         sizeGuide: 'XS 36 · S 38 · M 40 · L 42 · XL 44 · XXL 46 (chest, inches)', craftsmanship: 'Cut and stitched by hand.',
         status: 'PUBLISHED', ...p.flags,
-        images: { create: [{ url: images[pi % 3]!, alt: p.name, sortOrder: 0 }] },
+        images: { create: [{ url: images[pi % images.length]!, alt: p.name, sortOrder: 0 }] },
         categories: { create: [{ categoryId: catRows[p.cat]!.id }] },
         collections: { create: [{ collectionId: colRows[p.col]!.id }] },
       },

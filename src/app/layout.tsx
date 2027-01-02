@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Cormorant_Garamond, Inter } from 'next/font/google';
 import { CartProvider } from '@/components/shared/CartProvider';
+import { SilverLogoIntro } from '@/components/storefront/SilverLogoIntro';
 import './globals.css';
 
 const inter = Inter({
@@ -41,7 +42,8 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${inter.variable} ${cormorant.variable}`}>
-      <body className="min-h-screen bg-[#F1EBDD] text-[#171717] antialiased">
+      <body className="min-h-screen bg-[#0c0c0c] text-[#F1EBDD] antialiased">
+        <SilverLogoIntro />
         <CartProvider>{children}</CartProvider>
       </body>
     </html>

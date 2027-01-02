@@ -17,7 +17,7 @@ export function SiteFooter() {
       body: JSON.stringify({ email }),
     });
     if (res.ok) {
-      setMsg('Subscribed to the BERONEE private dispatch.');
+      setMsg('Thank you for joining the BERONEE private dispatch.');
       setEmail('');
     } else {
       setMsg('Please enter a valid email address.');
@@ -25,93 +25,111 @@ export function SiteFooter() {
   };
 
   return (
-    <footer className="bg-[#171717] text-[#F1EBDD]">
-      <div className="mx-auto grid max-w-[1440px] grid-cols-1 gap-14 px-4 py-20 sm:px-8 md:grid-cols-12">
-        <div className="md:col-span-4">
-          <Link href="/" aria-label="BERONEE Home" className="relative block h-14 w-20 transition-opacity hover:opacity-75">
-            <Image
-              src="/images/beronee-logo-light.png"
-              alt="BERONEE official signature logo"
-              fill
-              sizes="80px"
-              className="object-contain object-left"
-            />
-          </Link>
-          <p className="font-editorial mt-5 text-2xl font-light italic text-[#F1EBDD]">
-            “Every Discovery Begins with the Unknown.”
-          </p>
-          <p className="mt-4 max-w-xs text-xs leading-relaxed text-[#B6A58B]">
-            An exclusive, handcrafted, limited-edition clothing house. When an edition is sold out, it is gone forever.
-          </p>
+    <footer id="footer" className="border-t border-white/10 bg-[#080808] text-[#e5e7eb]">
+      {/* Centered Dior-style Newsletter Band */}
+      <div className="border-b border-white/10 px-6 py-16 text-center">
+        <p className="text-[11px] uppercase tracking-[0.28em] text-[#cbd5e1]">
+          Inspire me with all the latest BERONEE news
+        </p>
+        <form onSubmit={subscribe} className="mx-auto mt-6 flex max-w-md items-center border-b border-white/35 pb-2 focus-within:border-white">
+          <input
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="E-mail"
+            aria-label="Email address for newsletter"
+            className="flex-1 bg-transparent text-xs text-white placeholder:text-[#94a3b8] focus:outline-none"
+          />
+          <button
+            type="submit"
+            className="pl-4 text-[10px] font-medium uppercase tracking-[0.28em] text-white transition-opacity hover:opacity-70"
+          >
+            OK
+          </button>
+        </form>
+        {msg && <p className="mt-3 text-[11px] text-[#cbd5e1]">{msg}</p>}
+      </div>
+
+      {/* Clean 4-Column Dior-style Directory */}
+      <div className="mx-auto grid max-w-[1440px] grid-cols-2 gap-10 px-6 py-16 sm:px-8 md:grid-cols-4">
+        <div>
+          <h3 className="text-[10px] font-medium uppercase tracking-[0.28em] text-[#94a3b8]">
+            BERONEE Collections
+          </h3>
+          <ul className="mt-5 space-y-3 text-xs text-[#e5e7eb]/85">
+            <li><Link href="/collections/the-meaning-of-unknown" className="hover:text-white">The Meaning of Unknown</Link></li>
+            <li><Link href="/collections/all" className="hover:text-white">Shop All Pieces</Link></li>
+            <li><Link href="/collections/limited-edition" className="hover:text-white">Limited Editions</Link></li>
+            <li><Link href="/archive" className="hover:text-white">Permanent Archive</Link></li>
+          </ul>
         </div>
 
-        <div className="grid grid-cols-2 gap-8 md:col-span-4">
-          <div>
-            <h3 className="text-[9px] uppercase tracking-[0.32em] text-[#B6A58B]">The House</h3>
-            <ul className="mt-5 space-y-3 text-xs text-[#F1EBDD]/85">
-              <li><Link href="/story" className="transition-colors hover:text-[#B6A58B]">Our Story</Link></li>
-              <li><Link href="/collections" className="transition-colors hover:text-[#B6A58B]">Collections</Link></li>
-              <li><Link href="/journal" className="transition-colors hover:text-[#B6A58B]">The Journal</Link></li>
-              <li><Link href="/craftsmanship" className="transition-colors hover:text-[#B6A58B]">Craftsmanship</Link></li>
-              <li><Link href="/archive" className="transition-colors hover:text-[#B6A58B]">Permanent Archive</Link></li>
-            </ul>
-          </div>
-          <div>
-            <h3 className="text-[9px] uppercase tracking-[0.32em] text-[#B6A58B]">Client Care</h3>
-            <ul className="mt-5 space-y-3 text-xs text-[#F1EBDD]/85">
-              <li><Link href="/contact" className="transition-colors hover:text-[#B6A58B]">Contact</Link></li>
-              <li><Link href="/shipping-and-returns" className="transition-colors hover:text-[#B6A58B]">Shipping &amp; Returns</Link></li>
-              <li><Link href="/orders/track" className="transition-colors hover:text-[#B6A58B]">Track Order</Link></li>
-              <li><Link href="/privacy" className="transition-colors hover:text-[#B6A58B]">Privacy Policy</Link></li>
-              <li><Link href="/terms" className="transition-colors hover:text-[#B6A58B]">Terms &amp; Conditions</Link></li>
-            </ul>
-          </div>
+        <div>
+          <h3 className="text-[10px] font-medium uppercase tracking-[0.28em] text-[#94a3b8]">
+            Client Services
+          </h3>
+          <ul className="mt-5 space-y-3 text-xs text-[#e5e7eb]/85">
+            <li><Link href="/contact" className="hover:text-white">Contact</Link></li>
+            <li><Link href="/shipping-and-returns" className="hover:text-white">Shipping &amp; Returns</Link></li>
+            <li><Link href="/orders/track" className="hover:text-white">Track Order</Link></li>
+            <li><Link href="/account" className="hover:text-white">My Account</Link></li>
+          </ul>
         </div>
 
-        <div className="md:col-span-4">
-          <h3 className="text-[9px] uppercase tracking-[0.32em] text-[#B6A58B]">Private Dispatch</h3>
-          <p className="mt-4 text-xs leading-relaxed text-[#F1EBDD]/75">
-            Receive quiet dispatches on upcoming chapters, editions, and journal releases.
-          </p>
-          <form onSubmit={subscribe} className="mt-6 flex items-center border-b border-[#B6A58B]/40 pb-2">
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="Email address"
-              aria-label="Email address for newsletter"
-              className="flex-1 bg-transparent text-xs text-[#F1EBDD] placeholder:text-[#88745F] focus:outline-none"
-            />
-            <button
-              type="submit"
-              className="text-[10px] uppercase tracking-[0.26em] text-[#F1EBDD] transition-colors hover:text-[#B6A58B]"
-            >
-              Join
-            </button>
-          </form>
-          {msg && <p className="mt-2.5 text-[11px] text-[#B6A58B]">{msg}</p>}
+        <div>
+          <h3 className="text-[10px] font-medium uppercase tracking-[0.28em] text-[#94a3b8]">
+            The House of BERONEE
+          </h3>
+          <ul className="mt-5 space-y-3 text-xs text-[#e5e7eb]/85">
+            <li><Link href="/story" className="hover:text-white">Our Story</Link></li>
+            <li><Link href="/craftsmanship" className="hover:text-white">The Atelier</Link></li>
+            <li><Link href="/journal" className="hover:text-white">The Journal</Link></li>
+            <li><Link href="/admin/login" className="hover:text-white">Staff Portal</Link></li>
+          </ul>
+        </div>
 
-          <div className="mt-8 flex items-center gap-6 text-[10px] uppercase tracking-[0.26em] text-[#B6A58B]">
-            <a
-              href="https://instagram.com"
-              target="_blank"
-              rel="noreferrer"
-              className="transition-colors hover:text-[#F1EBDD]"
-            >
-              Instagram ↗
-            </a>
-            <Link href="/admin/login" className="transition-colors hover:text-[#F1EBDD]">
-              Staff Portal
-            </Link>
-          </div>
+        <div>
+          <h3 className="text-[10px] font-medium uppercase tracking-[0.28em] text-[#94a3b8]">
+            Legal Terms
+          </h3>
+          <ul className="mt-5 space-y-3 text-xs text-[#e5e7eb]/85">
+            <li><Link href="/terms" className="hover:text-white">Terms &amp; Conditions</Link></li>
+            <li><Link href="/privacy" className="hover:text-white">Privacy Policy</Link></li>
+            <li><Link href="/privacy" className="hover:text-white">Cookies</Link></li>
+            <li><Link href="/archive" className="hover:text-white">Edition Policy</Link></li>
+          </ul>
         </div>
       </div>
 
-      <div className="border-t border-[#F1EBDD]/10 px-4 py-6 sm:px-8">
-        <div className="mx-auto flex max-w-[1440px] flex-col items-center justify-between gap-2 text-[9px] uppercase tracking-[0.28em] text-[#88745F] sm:flex-row">
-          <span>© {new Date().getFullYear()} BERONEE</span>
-          <span>Made Once · Remembered Forever</span>
+      {/* Bottom Bar: Logo + Country/Region + Follow Us */}
+      <div className="border-t border-white/10 px-6 py-8 sm:px-8">
+        <div className="mx-auto flex max-w-[1440px] flex-col items-center justify-between gap-6 text-[10px] uppercase tracking-[0.24em] text-[#94a3b8] md:flex-row">
+          <div className="flex items-center gap-4">
+            <Link
+              href="/"
+              aria-label="BERONEE Home"
+              className="relative block h-7 w-11 transition-opacity hover:opacity-80"
+              style={{ filter: 'brightness(1.18) drop-shadow(0 0 8px rgba(226,232,240,0.3))' }}
+            >
+              <Image
+                src="/images/beronee-logo-light.png"
+                alt="BERONEE logo"
+                fill
+                sizes="44px"
+                className="object-contain object-left"
+              />
+            </Link>
+            <span>India (English)</span>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-6">
+            <span className="text-[#64748b]">Follow Us</span>
+            <a href="https://instagram.com" target="_blank" rel="noreferrer" className="hover:text-white">Instagram</a>
+            <a href="https://twitter.com" target="_blank" rel="noreferrer" className="hover:text-white">X</a>
+            <a href="https://pinterest.com" target="_blank" rel="noreferrer" className="hover:text-white">Pinterest</a>
+            <a href="https://linkedin.com" target="_blank" rel="noreferrer" className="hover:text-white">LinkedIn</a>
+          </div>
         </div>
       </div>
     </footer>

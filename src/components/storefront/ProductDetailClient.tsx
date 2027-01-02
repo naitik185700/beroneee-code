@@ -57,7 +57,7 @@ export function ProductDetailClient({ product }: { product: ProductDetailDTO }) 
   const hasDiscount = Boolean(
     product.salePrice && !selected?.priceOverride && Number(product.salePrice) < Number(product.basePrice),
   );
-  const currentImage = product.images[activeImg]?.url ?? '/textures/adventurer.jpg';
+  const currentImage = product.images[activeImg]?.url ?? '/images/collections/signature-hero.jpg';
 
   const handleAdd = async () => {
     if (!selected || permanentlySoldOut) return;
